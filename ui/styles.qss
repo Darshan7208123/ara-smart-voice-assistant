@@ -1,0 +1,168 @@
+/* J.A.R.V.I.S. HUD Dark Sci-Fi Theme for ARA */
+
+QMainWindow, QWidget#CentralWidget {
+    background-color: #030811;
+    color: #00f0ff;
+    font-family: 'Segoe UI', 'Consolas', sans-serif;
+}
+
+QPushButton {
+    color: #00f0ff;
+    font-family: 'Segoe UI', sans-serif;
+    font-size: 12px;
+}
+
+/* Base HUD Cards */
+QFrame[class="hud-card"] {
+    background-color: rgba(4, 18, 36, 0.75);
+    border: 1px solid #00d2ff;
+    border-radius: 8px;
+    padding: 8px;
+}
+
+QFrame[class="hud-card"]:hover {
+    border: 1px solid #33e0ff;
+}
+
+/* Card Section Header */
+QLabel[class="section-header"] {
+    color: #ffb020;
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+}
+
+/* Quick Action Buttons */
+QPushButton[class="hud-btn"] {
+    background-color: rgba(5, 25, 48, 0.85);
+    color: #00f0ff;
+    border: 1px solid #00d2ff;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-family: 'Segoe UI', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+}
+
+QPushButton[class="hud-btn"]:hover {
+    background-color: rgba(0, 210, 255, 0.25);
+    border: 1px solid #50e8ff;
+    color: #ffffff;
+}
+
+QPushButton[class="hud-btn"]:pressed {
+    background-color: rgba(0, 210, 255, 0.45);
+}
+
+/* Danger / Emergency Stop Button */
+QPushButton[class="emergency-btn"] {
+    background-color: rgba(50, 10, 20, 0.85);
+    color: #ff4455;
+    border: 1px solid #ff3344;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-family: 'Segoe UI', sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: left;
+}
+
+QPushButton[class="emergency-btn"]:hover {
+    background-color: rgba(255, 51, 68, 0.35);
+    color: #ffffff;
+    border: 1px solid #ff6677;
+}
+
+/* Send & Action Buttons */
+QPushButton[class="send-btn"] {
+    background-color: #072b4c;
+    color: #00f0ff;
+    border: 1px solid #00d2ff;
+    border-radius: 6px;
+    padding: 8px 20px;
+    font-weight: bold;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+QPushButton[class="send-btn"]:hover {
+    background-color: #00d2ff;
+    color: #030811;
+}
+
+/* Mic Button */
+QPushButton[class="mic-btn"] {
+    background-color: #072b4c;
+    color: #00f0ff;
+    border: 1px solid #00d2ff;
+    border-radius: 18px;
+    min-width: 36px;
+    min-height: 36px;
+    font-size: 16px;
+}
+
+QPushButton[class="mic-btn"]:hover {
+    background-color: #00d2ff;
+    color: #030811;
+}
+
+QPushButton[class="mic-btn-active"] {
+    background-color: #00ff88;
+    color: #030811;
+    border: 2px solid #ffffff;
+}
+
+/* Command Text Input */
+QLineEdit[class="cmd-input"] {
+    background-color: rgba(4, 18, 36, 0.9);
+    border: 1px solid #00d2ff;
+    border-radius: 6px;
+    color: #00f0ff;
+    font-family: 'Consolas', monospace;
+    font-size: 13px;
+    padding: 8px 14px;
+    selection-background-color: #0078d4;
+}
+
+QLineEdit[class="cmd-input"]:focus {
+    border: 1px solid #50e8ff;
+    background-color: #051933;
+}
+
+/* Progress Bars */
+QProgressBar[class="hud-progress"] {
+    background-color: #051428;
+    border: 1px solid #07223d;
+    border-radius: 4px;
+    height: 7px;
+    text-align: center;
+}
+
+QProgressBar[class="hud-progress"]::chunk {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #0078d4, stop:1 #00f0ff);
+    border-radius: 3px;
+}
+
+/* Scrollbars */
+QScrollBar:vertical {
+    border: none;
+    background: #030a16;
+    width: 6px;
+    margin: 0px;
+}
+
+QScrollBar::handle:vertical {
+    background: #0d4361;
+    min-height: 20px;
+    border-radius: 3px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #00d2ff;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}

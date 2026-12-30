@@ -1,0 +1,14 @@
+# ARA — Advanced AI Voice Assistant Requirements
+PySide6>=6.6.0
+SpeechRecognition>=3.10.0
+pyttsx3>=2.90
+psutil>=5.9.0
+requests>=2.31.0
+python-docx>=1.0.0
+pymupdf>=1.23.0
+feedparser>=6.0.10
+duckduckgo-search>=6.0.0
+pyautogui>=0.9.50
+python-dotenv>=1.0.0
+pywin32>=306
+pytest>=8.0.0

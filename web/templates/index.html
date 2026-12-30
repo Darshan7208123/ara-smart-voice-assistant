@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ARA — Autonomous HUD (Web Edition)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+    body {
+      background-color: #030811;
+      color: #00f0ff;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      padding: 14px 18px;
+    }
+
+    /* Top HUD Header */
+    .hud-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(0, 210, 255, 0.15);
+      margin-bottom: 14px;
+    }
+    .header-left {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .logo-main {
+      font-size: 20px;
+      font-weight: 800;
+      color: #00f0ff;
+      letter-spacing: 2px;
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+    }
+    .logo-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: #0d88b8;
+      letter-spacing: 1.5px;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Consolas', monospace;
+      font-size: 13px;
+    }
+    .date-display {
+      color: #6bd4ff;
+    }
+    .time-display {
+      color: #00f0ff;
+      font-weight: bold;
+      text-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
+    }
+    .status-pill {
+      font-weight: bold;
+      background: rgba(0, 255, 136, 0.1);
+      border: 1px solid rgba(0, 255, 136, 0.4);
+      padding: 3px 10px;
+      border-radius: 12px;
+      box-shadow: 0 0 8px rgba(0, 255, 136, 0.2);
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 280px 1fr 280px;
+      gap: 16px;
+      flex: 1;
+      margin-bottom: 14px;
+    }
+
+    /* Base HUD Cards */
+    .hud-card {
+      background-color: rgba(4, 18, 36, 0.75);
+      border: 1px solid #00d2ff;
+      border-radius: 8px;
+      padding: 14px;
+      box-shadow: 0 0 14px rgba(0, 210, 255, 0.08), inset 0 0 14px rgba(0, 210, 255, 0.03);
+      backdrop-filter: blur(8px);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .hud-card:hover {
+      border-color: #50e8ff;
+      box-shadow: 0 0 18px rgba(0, 210, 255, 0.16);
+    }
+
+    .section-header {
+      color: #ffb020;
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Left Column */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Weather Card */
+    .weather-temp {
+      font-size: 34px;
+      font-weight: 800;
+      color: #00f0ff;
+      margin-bottom: 4px;
+      text-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+    }
+    .weather-cond {
+      color: #6bd4ff;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .weather-loc {
+      color: #0d88b8;
+      font-size: 11px;
+    }
+
+    /* System Status Rows */
+    .metric-row {
+      margin-bottom: 10px;
+    }
+    .metric-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    .metric-title {
+      color: #6bd4ff;
+      font-weight: 500;
+    }
+    .metric-val {
+      color: #00f0ff;
+      font-family: 'Consolas', monospace;
+      font-weight: bold;
+    }
+    .metric-bar-bg {
+      background: #051428;
+      border: 1px solid #07223d;
+      border-radius: 4px;
+      height: 7px;
+      overflow: hidden;
+    }
+    .metric-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0078d4, #00f0ff);
+      border-radius: 3px;
+      transition: width 0.4s ease;
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
+    }
+
+    /* Quick Action Buttons */
+    .quick-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hud-btn {
+      background-color: #071e36;
+      color: #00f0ff;
+      border: 1px solid #00d2ff;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.2s;
+    }
+    .hud-btn:hover {
+      background-color: rgba(0, 210, 255, 0.25);
+      border-color: #50e8ff;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(0, 210, 255, 0.3);
+    }
+    .danger-btn {
+      background-color: #2a0b12;
+      color: #ff5566;
+      border-color: #ff3344;
+    }
+    .danger-btn:hover {
+      background-color: rgba(255, 51, 68, 0.35);
+      color: #ffffff;
+      border-color: #ff6677;
+      box-shadow: 0 0 10px rgba(255, 51, 68, 0.4);
+    }
+
+    /* Center Column */
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Dual Core: Reactor + Optical Camera Feed (Expanded for Face Recognition) */
+    .visual-deck {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 14px;
+      transition: all 0.3s ease;
+    }
+    .visual-deck.expanded {
+      grid-template-columns: 1fr;
+    }
+    .visual-deck.expanded .canvas-container {
+      display: none;
+    }
+
+    .canvas-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      height: 380px;
+      background: rgba(2, 10, 22, 0.6);
+      border: 1px solid #07223d;
+      border-radius: 8px;
+    }
+    #coreCanvas {
+      width: 180px;
+      height: 180px;
+    }
+
+    /* Live Optical Sensor Card - High Space for Face Tracking */
+    .camera-card {
+      height: 380px;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+      transition: height 0.3s ease;
+    }
+    .visual-deck.expanded .camera-card {
+      height: 480px;
+    }
+    .camera-viewport {
+      flex: 1;
+      position: relative;
+      background: radial-gradient(circle at center, #051a33 0%, #01060e 90%);
+      border: 1px solid #0d4361;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: inset 0 0 24px rgba(0, 210, 255, 0.08);
+    }
+    #cameraStreamImg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    /* Futuristic HUD Reticle Corners */
+    .reticle-corner {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: #00f0ff;
+      border-style: solid;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .reticle-tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
+    .reticle-tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
+    .reticle-bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
+    .reticle-br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+
+    .camera-hud-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(3, 12, 24, 0.9);
+      border: 1px solid #00f0ff;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-family: 'Consolas', monospace;
+      color: #00f0ff;
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.35);
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Communication Log */
+    .comm-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 240px;
+    }
+    .comm-log {
+      flex: 1;
+      background: rgba(2, 10, 20, 0.7);
+      border: 1px solid #07223d;
+      border-radius: 4px;
+      padding: 12px;
+      font-family: 'Consolas', monospace;
+      font-size: 12px;
+      overflow-y: auto;
+      max-height: 230px;
+      margin-bottom: 10px;
+    }
+    .comm-log::-webkit-scrollbar {
+      width: 5px;
+    }
+    .comm-log::-webkit-scrollbar-thumb {
+      background: #0d4361;
+      border-radius: 3px;
+    }
+    .msg-block {
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+    .msg-sender {
+      font-weight: bold;
+      letter-spacing: 1px;
+      margin-bottom: 2px;
+    }
+    .msg-sender.ara { color: #00f0ff; }
+    .msg-sender.user { color: #ffb020; }
+    .msg-body {
+      color: #6bd4ff;
+    }
+
+    /* Futuristic HUD Rich Cards for Real-Time "In Its Sight" Display */
+    .hud-card {
+      background: rgba(4, 24, 48, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.5);
+      border-left: 4px solid #00f0ff;
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-top: 8px;
+      margin-bottom: 8px;
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
+      backdrop-filter: blur(4px);
+    }
+    .hud-card-title {
+      font-weight: 700;
+      color: #00f0ff;
+      font-size: 13px;
+      letter-spacing: 1.2px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
+    }
+    .hud-card-meta {
+      font-size: 11px;
+      color: #79d0fa;
+      margin-bottom: 8px;
+      font-family: 'Consolas', monospace;
+    }
+    .hud-card-preview {
+      font-size: 12px;
+      color: #bce9ff;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+    .hud-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .hud-card-btn {
+      background: rgba(0, 180, 255, 0.18);
+      border: 1px solid #00f0ff;
+      border-radius: 4px;
+      color: #00f0ff;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 14px;
+      cursor: pointer;
+      letter-spacing: 0.8px;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .hud-card-btn:hover {
+      background: rgba(0, 240, 255, 0.4);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+      transform: translateY(-1px);
+    }
+
+    /* Input Bar */
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    .cmd-input {
+      flex: 1;
+      background: rgba(4, 18, 36, 0.9);
+      border: 1px solid #00d2ff;
+      border-radius: 6px;
+      color: #00f0ff;
+      font-family: 'Consolas', monospace;
+      font-size: 13px;
+      padding: 10px 14px;
+      outline: none;
+    }
+    .cmd-input:focus {
+      border-color: #50e8ff;
+      box-shadow: 0 0 10px rgba(0, 210, 255, 0.3);
+    }
+    .send-btn {
+      background: #072b4c;
+      color: #00f0ff;
+      border: 1px solid #00d2ff;
+      border-radius: 6px;
+      padding: 8px 24px;
+      font-weight: bold;
+      font-size: 12px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .send-btn:hover {
+      background: #00d2ff;
+      color: #030811;
+      box-shadow: 0 0 12px #00d2ff;
+    }
+    .mic-btn {
+      background: #092842;
+      color: #00f0ff;
+      border: 1px solid #00d2ff;
+      border-radius: 6px;
+      padding: 8px 18px;
+      font-weight: bold;
+      font-size: 12px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .mic-btn:hover {
+      background: #00d2ff;
+      color: #030811;
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.6);
+    }
+    .mic-btn.listening {
+      background: #ff3344;
+      color: #ffffff;
+      border-color: #ff5566;
+      box-shadow: 0 0 16px #ff3344;
+      animation: micPulse 1.2s infinite;
+    }
+    @keyframes micPulse {
+      0% { transform: scale(1); box-shadow: 0 0 6px #ff3344; }
+      50% { transform: scale(1.05); box-shadow: 0 0 20px #ff3344; }
+      100% { transform: scale(1); box-shadow: 0 0 6px #ff3344; }
+    }
+
+    /* Right Column */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .feature-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 9px;
+    }
+    .feature-name {
+      color: #6bd4ff;
+      font-weight: 500;
+    }
+    .feature-status {
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      font-weight: bold;
+    }
+    .status-active { color: #00ff88; }
+    .status-gold { color: #ffd700; }
+    .status-avail { color: #6bd4ff; }
+    .status-unconf { color: #667788; }
+
+    .news-box {
+      font-size: 11px;
+      color: #a0d8ef;
+      line-height: 1.4;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .news-item {
+      margin-bottom: 10px;
+    }
+    .news-item a {
+      color: #a0d8ef;
+      text-decoration: none;
+    }
+    .news-item a:hover {
+      color: #00f0ff;
+      text-decoration: underline;
+    }
+    .news-source {
+      color: #0d88b8;
+      font-size: 10px;
+    }
+
+    /* Bottom Activity Panel */
+    .activity-panel {
+      background: rgba(3, 12, 24, 0.85);
+      border: 1px solid #0d4361;
+      border-radius: 6px;
+      padding: 10px 14px;
+    }
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid #0d4361;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+    .tab-btn {
+      background: #051428;
+      color: #6bd4ff;
+      border: 1px solid #0d4361;
+      border-radius: 4px;
+      padding: 4px 12px;
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #08294d;
+      color: #00f0ff;
+      border-color: #00d2ff;
+      font-weight: bold;
+    }
+    .timeline-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .task-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: #00f0ff;
+    }
+    .task-target {
+      color: #ffb020;
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      margin-left: 14px;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .task-step-info {
+      font-size: 11px;
+      color: #6bd4ff;
+      margin-bottom: 6px;
+    }
+    .terminal-view {
+      background: #020813;
+      border: 1px solid #07223d;
+      border-radius: 4px;
+      padding: 8px;
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      color: #00ff88;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    /* Multitasking queue task items */
+    .task-item {
+      background: rgba(5, 20, 40, 0.7);
+      border: 1px solid #0d4361;
+      border-radius: 4px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .task-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+    .task-item-name {
+      color: #00f0ff;
+      font-weight: bold;
+    }
+    .task-item-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .task-mini-btn {
+      background: #072b4c;
+      border: 1px solid #00d2ff;
+      color: #00f0ff;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .task-mini-btn:hover {
+      background: #00d2ff;
+      color: #030811;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top HUD Header -->
+  <header class="hud-header">
+    <div class="header-left">
+      <span class="logo-main">ARA</span>
+      <span class="logo-sub">AUTONOMOUS AI ASSISTANT</span>
+    </div>
+    <div class="header-right">
+      <span class="status-pill" id="userRoleBadge" style="color:#ffd700; background:rgba(255,215,0,0.1); border-color:#ffd700;">👤 ADMIN: Darshan</span>
+      <span class="status-pill" id="voiceModeBadge" style="color:#00ff88; background:rgba(0,255,136,0.1); border-color:rgba(0,255,136,0.4);">🎙️ BG LISTENING</span>
+      <span class="status-pill" id="camStatusBadge" style="color:#00f0ff; background:rgba(0,240,255,0.1); border-color:rgba(0,240,255,0.4);">📷 CAM: ACTIVE</span>
+      <span class="date-display" id="dateDisplay">Wednesday, Oct 24</span>
+      <span class="time-display" id="timeDisplay">10:14:00 AM</span>
+      <span class="status-pill" style="color:#00ff88;">ONLINE ●</span>
+    </div>
+  </header>
+
+  <!-- Main Workspace Grid -->
+  <main class="workspace">
+
+    <!-- Left Column -->
+    <div class="left-col">
+      <!-- Weather Card -->
+      <div class="hud-card">
+        <div class="section-header">✦ WEATHER</div>
+        <div class="weather-temp" id="weatherTemp">21°C</div>
+        <div class="weather-cond" id="weatherCond">Rain Showers • 💧 95%</div>
+        <div class="weather-loc" id="weatherLoc">📍 Bengaluru</div>
+      </div>
+
+      <!-- System Status Card -->
+      <div class="hud-card">
+        <div class="section-header">✦ SYSTEM STATUS</div>
+        <div class="metric-row">
+          <div class="metric-labels">
+            <span class="metric-title">⚡ CPU</span>
+            <span class="metric-val" id="valCpu">32%</span>
+          </div>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="barCpu" style="width: 32%;"></div></div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-labels">
+            <span class="metric-title">💾 RAM</span>
+            <span class="metric-val" id="valRam">85%</span>
+          </div>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="barRam" style="width: 85%;"></div></div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-labels">
+            <span class="metric-title">📁 DISK</span>
+            <span class="metric-val" id="valDisk">85%</span>
+          </div>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="barDisk" style="width: 85%;"></div></div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-labels">
+            <span class="metric-title">🔋 BAT</span>
+            <span class="metric-val" id="valBat">32%</span>
+          </div>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="barBat" style="width: 32%;"></div></div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="hud-card">
+        <div class="section-header">✦ QUICK ACTIONS</div>
+        <div class="quick-actions">
+          <button class="hud-btn" id="voiceModeToggleBtn" onclick="toggleVoiceMode()"><span style="font-size: 14px;">🎙️</span> Toggle Command Mode</button>
+          <button class="hud-btn" onclick="openUserPhotoModal('user')"><span style="font-size: 14px;">👤</span> User Login (3 Photos)</button>
+          <button class="hud-btn" onclick="openUserPhotoModal('admin_update')"><span style="font-size: 14px;">👑</span> Update Admin Photos (3)</button>
+          <button class="hud-btn" onclick="sendCommand('open bluetooth settings')"><span style="font-size: 14px;">📶</span> Bluetooth Settings</button>
+          <button class="hud-btn" onclick="sendCommand('open downloads')"><span style="font-size: 14px;">📁</span> Downloads Folder</button>
+          <button class="hud-btn" onclick="sendCommand('open vs code and create a calculator project')"><span style="font-size: 14px;">💻</span> Create Calculator Project</button>
+          <button class="hud-btn" onclick="sendCommand('present yourself')"><span style="font-size: 14px;">✨</span> Present ARA</button>
+          <button class="hud-btn danger-btn" onclick="triggerEmergencyStop()"><span style="font-size: 14px;">🛑</span> Emergency Stop</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Column -->
+    <div class="center-col">
+      <!-- Dual Visual Deck: Holographic Core + Live Optical Biometric Stream -->
+      <div class="visual-deck" id="visualDeck">
+        <!-- Holographic Core -->
+        <div class="canvas-container" id="coreCanvasContainer">
+          <canvas id="coreCanvas" width="180" height="180"></canvas>
+        </div>
+
+        <!-- Live Camera & Face Recognition Feed (Expanded Face Space) -->
+        <div class="hud-card camera-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div class="section-header" style="margin-bottom: 0;">✦ OPTICAL BIOMETRIC FEED (FACE ID)</div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <span id="camFpsBadge" style="font-size: 11px; color: #00ff88; font-family: monospace;">30 FPS</span>
+              <button id="expandFaceBtn" onclick="toggleFaceExpand()" style="background: rgba(255, 215, 0, 0.15); border: 1px solid #ffd700; color: #ffd700; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 3px; cursor: pointer; display: flex; align-items: center; gap: 4px;">⛶ EXPAND FACE</button>
+              <button onclick="retryCamera()" style="background: #072b4c; border: 1px solid #00d2ff; color: #00f0ff; font-size: 10px; padding: 3px 8px; border-radius: 3px; cursor: pointer;">RETRY CAM</button>
+            </div>
+          </div>
+          <div class="camera-viewport">
+            <!-- HUD Corner Targeting Accents -->
+            <div class="reticle-corner reticle-tl"></div>
+            <div class="reticle-corner reticle-tr"></div>
+            <div class="reticle-corner reticle-bl"></div>
+            <div class="reticle-corner reticle-br"></div>
+
+            <img id="cameraStreamImg" src="/api/camera/stream" alt="Live Optical Camera Feed" onerror="handleCameraError()">
+            <div id="cameraOverlayBadge" class="camera-hud-badge">
+              SCANNING FACES...
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Communication Log -->
+      <div class="hud-card comm-card">
+        <div class="section-header">✦ COMMUNICATION LOG</div>
+        <div class="comm-log" id="commLog">
+          <div class="msg-block">
+            <div class="msg-sender ara">ARA</div>
+            <div class="msg-body" id="startupGreeting">ARA OS v2.0.0 online. Optical camera active with real-time face detection. Standing by for instructions.</div>
+          </div>
+        </div>
+        <div class="input-row">
+          <input type="text" class="cmd-input" id="cmdInput" placeholder="Speak or type a command... (e.g. 'create a movie website', 'prepare a report about India in Word')" onkeydown="if(event.key==='Enter') submitCommand()">
+          <button class="mic-btn" id="micBtn" onclick="toggleSpeechRecognition()" title="Click to speak (Microphone Voice Command)">
+            <span id="micIcon">🎙️</span> <span id="micLabel">VOICE</span>
+          </button>
+          <button class="send-btn" id="sendBtn" onclick="submitCommand()">SEND</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="right-col">
+      <!-- Features Card -->
+      <div class="hud-card">
+        <div class="section-header">✦ BIOMETRICS & OS CONTROLS</div>
+        <div class="feature-row">
+          <span class="feature-name">👤 Active Identity</span>
+          <span class="feature-status status-gold" id="activeIdentityStatus">DARSHAN (ADMIN)</span>
+        </div>
+        <div class="feature-row">
+          <span class="feature-name">👥 People Detected</span>
+          <span class="feature-status status-active" id="peopleDetectedCount">1 PERSON</span>
+        </div>
+        <div class="feature-row">
+          <span class="feature-name">🎙️ Voice Listener</span>
+          <span class="feature-status status-active" id="voiceStatus">BG LISTENING</span>
+        </div>
+        <div class="feature-row">
+          <span class="feature-name">👤 Face ID (YuNet)</span>
+          <span class="feature-status status-active" id="faceIdStatus">GOLD: ADMIN</span>
+        </div>
+        <div class="feature-row">
+          <span class="feature-name">🖥️ Screen Awareness</span>
+          <span class="feature-status status-active" id="screenAgentStatus">ACTIVE (VISION)</span>
+        </div>
+        <div class="feature-row">
+          <span class="feature-name">🤖 AI Engine</span>
+          <span class="feature-status status-active" id="aiStatus">ACTIVE (GEMINI)</span>
+        </div>
+      </div>
+
+      <!-- News Feed Card -->
+      <div class="hud-card" style="flex: 1;">
+        <div class="section-header">✦ NEWS FEED</div>
+        <div class="news-box" id="newsBox">
+          <div class="news-item">
+            • <a href="#" target="_blank">UK to invest £100m in world first AI Biosecurity Lab</a><br>
+            <span class="news-source">[BBC Tech]</span>
+          </div>
+          <div class="news-item">
+            • <a href="#" target="_blank">Autonomous software agents integrate into modern operating systems</a><br>
+            <span class="news-source">[Ars Technica]</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Expandable Panel -->
+  <div class="activity-panel">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('timeline')">LIVE TIMELINE</button>
+      <button class="tab-btn" onclick="switchTab('multitask')">MULTITASKING (<span id="taskCountBadge">0</span>)</button>
+      <button class="tab-btn" onclick="switchTab('users')">REGISTERED USERS (<span id="usersCountBadge">1</span>)</button>
+      <button class="tab-btn" onclick="switchTab('terminal')">TERMINAL OUTPUT</button>
+      <button class="tab-btn" onclick="switchTab('history')">RECENT COMMANDS (20)</button>
+    </div>
+
+    <!-- Tab 1: Timeline -->
+    <div id="tab-timeline" class="tab-content active">
+      <div class="timeline-top">
+        <div>
+          <span class="task-title" id="timelineTask">CURRENT TASK: None (System Idle)</span>
+          <span class="task-target" id="timelineTarget">TARGET: Windows Desktop</span>
+        </div>
+        <div>
+          <button class="tab-btn" onclick="triggerEmergencyStop()">⏹ STOP</button>
+        </div>
+      </div>
+      <div class="task-step-info" id="timelineStep">Step: Standing by for command...</div>
+      <div class="metric-bar-bg" style="height: 10px;">
+        <div class="metric-bar-fill" id="taskProgressBar" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Multitasking Queue -->
+    <div id="tab-multitask" class="tab-content">
+      <div id="multitaskQueueList" style="display:flex; flex-direction:column; gap:8px; max-height:120px; overflow-y:auto;">
+        <div style="color:#6bd4ff; font-size:11px;">No background tasks currently running.</div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Registered Users -->
+    <div id="tab-users" class="tab-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:11px; color:#79d0fa;">Enroll users with 3 face photos + name (green USER box) or update Admin Darshan (gold ADMIN box).</span>
+        <div style="display:flex; gap:6px;">
+          <button class="task-mini-btn" onclick="openUserPhotoModal('user')">+ User Login (3 Photos)</button>
+          <button class="task-mini-btn" style="border-color:#ffd700; color:#ffd700;" onclick="openUserPhotoModal('admin_update')">👑 Update Admin Photos</button>
+        </div>
+      </div>
+      <div id="usersListContainer" style="display:flex; flex-direction:column; gap:6px; max-height:110px; overflow-y:auto;">
+        Loading registered users...
+      </div>
+    </div>
+
+  <!-- 3-Photo User Login / Admin Update Modal -->
+  <div id="userPhotoModal" style="display:none; position:fixed; inset:0; background:rgba(2,8,19,0.85); z-index:9999; align-items:center; justify-content:center; backdrop-filter:blur(6px);">
+    <div class="hud-card" style="width:460px; max-width:94vw; padding:20px; border:1px solid #00f0ff; box-shadow:0 0 30px rgba(0,240,255,0.28);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div class="section-header" id="photoModalTitle" style="margin:0; font-size:13px;">✦ USER LOGIN / FACE REGISTRATION (3 PHOTOS)</div>
+        <button onclick="closeUserPhotoModal()" style="background:none; border:1px solid #00d2ff; color:#00f0ff; border-radius:4px; padding:2px 8px; cursor:pointer;">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:12px;">
+        <div>
+          <label style="color:#6bd4ff; display:block; margin-bottom:4px;">Profile Type</label>
+          <select id="photoModalMode" onchange="onPhotoModeChange()" style="width:100%; background:#041224; color:#00f0ff; border:1px solid #00d2ff; border-radius:5px; padding:7px 10px;">
+            <option value="user">Registered User (Green USER Box)</option>
+            <option value="admin_update">Update Admin Photos — Darshan (Gold ADMIN Box)</option>
+          </select>
+        </div>
+        <div>
+          <label style="color:#6bd4ff; display:block; margin-bottom:4px;">Name</label>
+          <input type="text" id="photoModalName" placeholder="Enter user name (e.g. Arun)" style="width:100%; background:#041224; color:#fff; border:1px solid #00d2ff; border-radius:5px; padding:8px 10px; outline:none;">
+        </div>
+        <div>
+          <label style="color:#6bd4ff; display:block; margin-bottom:4px;">Select 3 Photos (Front, Left, Right)</label>
+          <input type="file" id="photoModalFiles" accept="image/*" multiple onchange="previewSelectedPhotos()" style="width:100%; color:#6bd4ff; font-size:11px;">
+        </div>
+        <div id="photoPreviewStrip" style="display:flex; gap:8px; min-height:60px; align-items:center; justify-content:center; background:rgba(0,20,45,0.6); border:1px dashed #0d4361; border-radius:6px; padding:6px;">
+          <span style="color:#6bd4ff; font-size:11px;">Select up to 3 face photos above to preview</span>
+        </div>
+        <div id="photoModalStatus" style="font-size:11px; color:#ffd700; min-height:16px;"></div>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+          <button onclick="closeUserPhotoModal()" style="background:#071e36; border:1px solid #0d4361; color:#6bd4ff; padding:8px 14px; border-radius:5px; cursor:pointer;">Cancel</button>
+          <button onclick="submitUserPhotos()" style="background:#0050a0; border:1px solid #00f0ff; color:#fff; font-weight:bold; padding:8px 18px; border-radius:5px; cursor:pointer;">Save &amp; Enroll Face</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <!-- Tab 4: Terminal -->
+    <div id="tab-terminal" class="tab-content">
+      <div class="terminal-view" id="terminalLogs">
+        [10:14:00] [INFO] ARA Web HUD Server initialized.<br>
+        [10:14:01] [INFO] Connected to Windows desktop automation bridge.
+      </div>
+    </div>
+
+    <!-- Tab 5: History (20 Commands) -->
+    <div id="tab-history" class="tab-content">
+      <div class="terminal-view" id="historyLogs">
+        Standing by for tasks...
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. Clock Updates
+    function updateClock() {
+      const now = new Date();
+      const options = { weekday: 'long', month: 'short', day: 'numeric' };
+      document.getElementById('dateDisplay').textContent = now.toLocaleDateString('en-US', options);
+      document.getElementById('timeDisplay').textContent = now.toLocaleTimeString('en-US');
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // 2. Holographic Core Animation (HTML5 Canvas)
+    const canvas = document.getElementById('coreCanvas');
+    const ctx = canvas.getContext('2d');
+    let angleOuter = 0, angleMid = 0, angleInner = 0;
+    let pulse = 0, pulseDir = 0.04;
+    let assistantState = "STANDBY";
+
+    function drawCore() {
+      const w = canvas.width, h = canvas.height;
+      const cx = w / 2, cy = h / 2 - 6;
+      const r = Math.min(w, h) * 0.40;
+
+      ctx.clearRect(0, 0, w, h);
+
+      let colorCore = '#00f0ff';
+      let colorRing = 'rgba(0, 180, 240, 0.7)';
+      if (assistantState === 'ERROR') {
+        colorCore = '#ff3344';
+        colorRing = 'rgba(255, 51, 68, 0.7)';
+      } else if (assistantState === 'LISTENING') {
+        colorCore = '#00ff88';
+        colorRing = 'rgba(0, 255, 136, 0.7)';
+      } else if (assistantState === 'THINKING' || assistantState === 'EXECUTING') {
+        colorCore = '#ffb020';
+        colorRing = 'rgba(255, 176, 32, 0.7)';
+      }
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angleOuter);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2);
+      ctx.strokeStyle = colorRing;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([12, 10, 4, 10]);
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.fillStyle = colorCore;
+      for (let a = 0; a < 4; a++) {
+        const rad = (a * Math.PI) / 2;
+        const dx = r * 0.95 * Math.cos(rad);
+        const dy = r * 0.95 * Math.sin(rad);
+        ctx.beginPath();
+        ctx.arc(dx, dy, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angleMid);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(0, 180, 240, 0.5)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.72, 0.5, 1.8);
+      ctx.arc(0, 0, r * 0.72, 3.6, 4.9);
+      ctx.strokeStyle = colorCore;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angleInner);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.48, 0, Math.PI * 2);
+      ctx.strokeStyle = colorRing;
+      ctx.setLineDash([3, 5]);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+
+      const rCore = r * 0.26 + pulse * 4;
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rCore * 1.8);
+      grad.addColorStop(0, colorCore);
+      grad.addColorStop(0.5, colorRing);
+      grad.addColorStop(1, 'rgba(0, 20, 50, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rCore * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rCore * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = colorCore;
+      ctx.font = 'bold 10px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.letterSpacing = '2px';
+      ctx.fillText(assistantState, cx, h - 6);
+
+      angleOuter += 0.012;
+      angleMid -= 0.018;
+      angleInner += 0.03;
+      pulse += pulseDir;
+      if (pulse >= 1.0) pulseDir = -0.04;
+      if (pulse <= 0.0) pulseDir = 0.04;
+
+      requestAnimationFrame(drawCore);
+    }
+    requestAnimationFrame(drawCore);
+
+    // 3. Tab Switching
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      if (event && event.target) event.target.classList.add('active');
+      const targetTab = document.getElementById('tab-' + name);
+      if (targetTab) targetTab.classList.add('active');
+    }
+
+    // Toggle Spacious Face View
+    function toggleFaceExpand() {
+      const deck = document.getElementById('visualDeck');
+      const btn = document.getElementById('expandFaceBtn');
+      if (deck) {
+        deck.classList.toggle('expanded');
+        if (deck.classList.contains('expanded')) {
+          if (btn) btn.innerHTML = '◫ SPLIT VIEW';
+        } else {
+          if (btn) btn.innerHTML = '⛶ EXPAND FACE';
+        }
+      }
+    }
+
+    // 4. API Communication & Live Updates
+    let currentUserName = "Darshan";
+    let currentUserRole = "ADMIN";
+    let currentVoiceState = "BACKGROUND_LISTENING";
+
+    async function fetchUserInfo() {
+      try {
+        const res = await fetch('/api/user_info');
+        if (res.ok) {
+          const data = await res.json();
+          currentUserName = data.name || "Darshan";
+          currentUserRole = data.role || "ADMIN";
+          currentVoiceState = data.voice_state || "BACKGROUND_LISTENING";
+
+          const roleElem = document.getElementById('userRoleBadge');
+          if (roleElem) {
+            const roleColor = (currentUserRole === 'ADMIN') ? '#ffd700' : '#00ff88';
+            roleElem.style.color = roleColor;
+            roleElem.style.borderColor = roleColor;
+            roleElem.textContent = `👤 ${currentUserRole}: ${currentUserName}`;
+          }
+
+          const activeId = document.getElementById('activeIdentityStatus');
+          if (activeId) activeId.textContent = `${currentUserName.toUpperCase()} (${currentUserRole})`;
+
+          const aiElem = document.getElementById('aiStatus');
+          if (aiElem) aiElem.textContent = data.ai_engine || "ACTIVE (GEMINI)";
+
+          const uCount = document.getElementById('usersCountBadge');
+          if (uCount && data.users_count) uCount.textContent = data.users_count;
+        }
+      } catch (e) {}
+    }
+    setInterval(fetchUserInfo, 3000);
+    fetchUserInfo();
+
+    // 5. Real-Time Camera Telemetry
+    async function fetchCameraStatus() {
+      try {
+        const res = await fetch('/api/camera/status');
+        if (res.ok) {
+          const data = await res.json();
+          const fpsBadge = document.getElementById('camFpsBadge');
+          if (fpsBadge) fpsBadge.textContent = `${data.fps || 30} FPS`;
+
+          const camStat = document.getElementById('camStatusBadge');
+          if (camStat) {
+            camStat.textContent = data.is_active ? "CAM: ACTIVE ●" : "CAM: OFFLINE";
+            camStat.style.color = data.is_active ? "#00ff88" : "#ff3344";
+          }
+
+          const countElem = document.getElementById('peopleDetectedCount');
+          if (countElem) {
+            countElem.textContent = `${data.detected_count} ${data.detected_count === 1 ? 'PERSON' : 'PEOPLE'}`;
+          }
+
+          const overlay = document.getElementById('cameraOverlayBadge');
+          if (overlay) {
+            if (data.faces && data.faces.length > 0) {
+              const labels = data.faces.map(f => {
+                const badgeColor = f.role === 'ADMIN' ? '#ffd700' : (f.role === 'USER' ? '#00ff88' : '#ff3344');
+                return `<span style="color:${badgeColor}; font-weight:bold;">${f.name} [${f.role}]</span>`;
+              }).join(" &nbsp;|&nbsp; ");
+              overlay.innerHTML = labels;
+            } else {
+              overlay.innerHTML = "SCANNING FOR FACES...";
+            }
+          }
+        }
+      } catch(e) {}
+    }
+    setInterval(fetchCameraStatus, 1500);
+    fetchCameraStatus();
+
+    async function retryCamera() {
+      try {
+        await fetch('/api/camera/retry', { method: 'POST' });
+        const img = document.getElementById('cameraStreamImg');
+        if (img) img.src = `/api/camera/stream?t=${Date.now()}`;
+      } catch(e) {}
+    }
+
+    function handleCameraError() {
+      const overlay = document.getElementById('cameraOverlayBadge');
+      if (overlay) overlay.textContent = "CAMERA OFFLINE — CLICK RETRY";
+    }
+
+    // 6. Voice Listener State
+    async function fetchVoiceStatus() {
+      try {
+        const res = await fetch('/api/voice_status');
+        if (res.ok) {
+          const data = await res.json();
+          currentVoiceState = data.state || "BACKGROUND_LISTENING";
+          const badge = document.getElementById('voiceModeBadge');
+          const stat = document.getElementById('voiceStatus');
+          
+          let label = "🎙️ BG LISTENING";
+          let color = "#00ff88";
+          let border = "rgba(0,255,136,0.4)";
+          let bg = "rgba(0,255,136,0.1)";
+
+          if (!data.mic_available || currentVoiceState === "MIC_DISCONNECTED") {
+            label = "⚠️ MIC DISCONNECTED";
+            color = "#ff4455";
+            border = "rgba(255,68,85,0.6)";
+            bg = "rgba(255,68,85,0.15)";
+          } else if (currentVoiceState === "COMMAND_MODE_ACTIVE" || currentVoiceState === "COMMAND_MODE") {
+            label = "🎙️ COMMAND MODE ACTIVE";
+            color = "#00f0ff";
+            border = "rgba(0,240,255,0.6)";
+            bg = "rgba(0,240,255,0.15)";
+          } else if (currentVoiceState === "SPEECH_DETECTED") {
+            label = "🔊 SPEECH DETECTED";
+            color = "#ffb020";
+            border = "rgba(255,176,32,0.6)";
+            bg = "rgba(255,176,32,0.15)";
+          } else if (currentVoiceState === "COMMAND_RECOGNIZED") {
+            label = "🎯 COMMAND RECOGNIZED";
+            color = "#00f0ff";
+            border = "rgba(0,240,255,0.6)";
+            bg = "rgba(0,240,255,0.15)";
+          } else if (currentVoiceState === "COMMAND_UNDERSTANDING") {
+            label = "🧠 UNDERSTANDING";
+            color = "#bd93f9";
+            border = "rgba(189,147,249,0.6)";
+            bg = "rgba(189,147,249,0.15)";
+          } else if (currentVoiceState === "ACTION_EXECUTING" || currentVoiceState === "TASK_EXECUTION") {
+            label = "⚡ ACTION EXECUTING";
+            color = "#ffd700";
+            border = "rgba(255,215,0,0.6)";
+            bg = "rgba(255,215,0,0.15)";
+          } else if (currentVoiceState === "WAITING_FOR_NEXT_COMMAND") {
+            label = "⏳ WAITING NEXT COMMAND";
+            color = "#00ff88";
+            border = "rgba(0,255,136,0.6)";
+            bg = "rgba(0,255,136,0.15)";
+          } else if (currentVoiceState === "SLEEP_MODE") {
+            label = "💤 SLEEP MODE";
+            color = "#8b949e";
+            border = "rgba(139,148,158,0.4)";
+            bg = "rgba(139,148,158,0.1)";
+          }
+
+          if (badge) {
+            badge.textContent = label;
+            badge.style.color = color;
+            badge.style.borderColor = border;
+            badge.style.background = bg;
+          }
+          if (stat) {
+            stat.textContent = currentVoiceState;
+            stat.style.color = color;
+          }
+        }
+      } catch (e) {}
+    }
+    setInterval(fetchVoiceStatus, 1500);
+    fetchVoiceStatus();
+
+    async function toggleVoiceMode() {
+      const newMode = (currentVoiceState === "COMMAND_MODE_ACTIVE" || currentVoiceState === "COMMAND_MODE") ? "background" : "command";
+      try {
+        const res = await fetch('/api/voice/mode', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({mode: newMode})
+        });
+        if (res.ok) {
+          fetchVoiceStatus();
+          appendMsg('ARA', `Voice listener switched to ${newMode.toUpperCase()} mode.`);
+        }
+      } catch(e) {}
+    }
+
+    // 7. Multitasking Active Tasks
+    async function pollActiveTasks() {
+      try {
+        const res = await fetch('/api/tasks/active');
+        if (res.ok) {
+          const tasks = await res.json();
+          const runningOrPaused = tasks.filter(t => t.status === 'RUNNING' || t.status === 'PAUSED');
+          document.getElementById('taskCountBadge').textContent = runningOrPaused.length;
+
+          const container = document.getElementById('multitaskQueueList');
+          if (!container) return;
+
+          if (tasks.length === 0) {
+            container.innerHTML = '<div style="color:#6bd4ff; font-size:11px;">No active background tasks.</div>';
+            return;
+          }
+
+          let html = '';
+          tasks.forEach(t => {
+            const statusColor = t.status === 'RUNNING' ? '#00ff88' : (t.status === 'PAUSED' ? '#ffb020' : '#6bd4ff');
+            html += `
+              <div class="task-item">
+                <div class="task-item-header">
+                  <span class="task-item-name">[${t.task_id}] ${t.command}</span>
+                  <div class="task-item-actions">
+                    <span style="color:${statusColor}; font-weight:bold;">${t.status} (${t.progress}%)</span>
+                    ${t.status === 'RUNNING' ? `<button class="task-mini-btn" onclick="pauseTask('${t.task_id}')">⏸ PAUSE</button>` : ''}
+                    ${t.status === 'PAUSED' ? `<button class="task-mini-btn" onclick="resumeTask('${t.task_id}')">▶ RESUME</button>` : ''}
+                    ${(t.status === 'RUNNING' || t.status === 'PAUSED') ? `<button class="task-mini-btn" style="border-color:#ff3344; color:#ff5566;" onclick="cancelTask('${t.task_id}')">⏹ CANCEL</button>` : ''}
+                  </div>
+                </div>
+                <div class="metric-bar-bg" style="height:5px;">
+                  <div class="metric-bar-fill" style="width:${t.progress}%;"></div>
+                </div>
+              </div>
+            `;
+          });
+          container.innerHTML = html;
+        }
+      } catch(e) {}
+    }
+    setInterval(pollActiveTasks, 1500);
+    pollActiveTasks();
+
+    async function pauseTask(tid) {
+      await fetch(`/api/tasks/${tid}/pause`, {method: 'POST'});
+      pollActiveTasks();
+    }
+    async function resumeTask(tid) {
+      await fetch(`/api/tasks/${tid}/resume`, {method: 'POST'});
+      pollActiveTasks();
+    }
+    async function cancelTask(tid) {
+      await fetch(`/api/tasks/${tid}/cancel`, {method: 'POST'});
+      pollActiveTasks();
+    }
+
+    // 8. Registered Users Tab
+    async function fetchUsersList() {
+      try {
+        const res = await fetch('/api/users');
+        if (res.ok) {
+          const users = await res.json();
+          const container = document.getElementById('usersListContainer');
+          if (!container) return;
+
+          let html = '';
+          users.forEach(u => {
+            const roleBadge = u.role === 'ADMIN' ? '👑 ADMIN (Gold)' : '👤 USER (Green)';
+            const roleColor = u.role === 'ADMIN' ? '#ffd700' : '#00ff88';
+            html += `
+              <div style="background:rgba(5,20,40,0.7); border:1px solid #0d4361; padding:6px 10px; border-radius:4px; display:flex; justify-content:space-between; align-items:center; font-size:11px;">
+                <div>
+                  <strong style="color:#ffffff;">${u.name}</strong> &nbsp;
+                  <span style="color:${roleColor}; font-weight:bold;">[${roleBadge}]</span> &nbsp;
+                  <span style="color:#6bd4ff; font-size:10px;">ID: ${u.user_id}</span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button onclick="promptChangeName('${u.name}')" style="background:#072b4c; border:1px solid #00d2ff; color:#00f0ff; font-size:10px; padding:2px 8px; border-radius:3px; cursor:pointer;">Edit Name</button>
+                  ${u.role !== 'ADMIN' ? `<button onclick="deleteRegisteredUser('${u.user_id}', '${u.name}')" style="background:#2a0b12; border:1px solid #ff3344; color:#ff5566; font-size:10px; padding:2px 8px; border-radius:3px; cursor:pointer;">Remove</button>` : ''}
+                </div>
+              </div>
+            `;
+          });
+          container.innerHTML = html;
+        }
+      } catch(e) {}
+    }
+    setInterval(fetchUsersList, 5000);
+    fetchUsersList();
+
+    async function promptChangeName(oldName) {
+      const newName = prompt(`Enter new name for ${oldName}:`);
+      if (newName && newName.trim()) {
+        const res = await fetch('/api/users/change_name', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({old_name: oldName, new_name: newName.trim()})
+        });
+        const data = await res.json();
+        alert(data.message);
+        fetchUsersList();
+        fetchUserInfo();
+      }
+    }
+
+    function openUserPhotoModal(mode = 'user') {
+      const modal = document.getElementById('userPhotoModal');
+      const modeSel = document.getElementById('photoModalMode');
+      const statusEl = document.getElementById('photoModalStatus');
+      const filesEl = document.getElementById('photoModalFiles');
+      const strip = document.getElementById('photoPreviewStrip');
+      if (modeSel) modeSel.value = mode;
+      if (statusEl) statusEl.textContent = '';
+      if (filesEl) filesEl.value = '';
+      if (strip) strip.innerHTML = '<span style="color:#6bd4ff; font-size:11px;">Select up to 3 face photos above to preview</span>';
+      onPhotoModeChange();
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeUserPhotoModal() {
+      const modal = document.getElementById('userPhotoModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function onPhotoModeChange() {
+      const mode = document.getElementById('photoModalMode')?.value || 'user';
+      const nameInput = document.getElementById('photoModalName');
+      const title = document.getElementById('photoModalTitle');
+      if (mode === 'admin_update') {
+        if (nameInput) { nameInput.value = 'Darshan'; nameInput.readOnly = true; }
+        if (title) title.textContent = '👑 UPDATE ADMIN FACE PROFILE (3 PHOTOS)';
+      } else {
+        if (nameInput) { if (nameInput.value === 'Darshan') nameInput.value = ''; nameInput.readOnly = false; }
+        if (title) title.textContent = '👤 USER LOGIN / FACE REGISTRATION (3 PHOTOS)';
+      }
+    }
+
+    function previewSelectedPhotos() {
+      const files = document.getElementById('photoModalFiles')?.files;
+      const strip = document.getElementById('photoPreviewStrip');
+      if (!strip) return;
+      if (!files || files.length === 0) {
+        strip.innerHTML = '<span style="color:#6bd4ff; font-size:11px;">Select up to 3 face photos above to preview</span>';
+        return;
+      }
+      strip.innerHTML = '';
+      Array.from(files).slice(0, 3).forEach(file => {
+        const img = document.createElement('img');
+        img.style.cssText = 'width:76px; height:64px; object-fit:cover; border-radius:4px; border:1px solid #00f0ff;';
+        img.src = URL.createObjectURL(file);
+        strip.appendChild(img);
+      });
+    }
+
+    async function submitUserPhotos() {
+      const mode = document.getElementById('photoModalMode')?.value || 'user';
+      const name = (document.getElementById('photoModalName')?.value || '').trim();
+      const files = document.getElementById('photoModalFiles')?.files;
+      const statusEl = document.getElementById('photoModalStatus');
+
+      if (mode === 'user' && !name) {
+        statusEl.textContent = 'Please enter a name for the user.';
+        return;
+      }
+      if (!files || files.length === 0) {
+        statusEl.textContent = 'Please select up to 3 face photos.';
+        return;
+      }
+
+      const fd = new FormData();
+      fd.append('mode', mode);
+      fd.append('name', name);
+      Array.from(files).slice(0, 3).forEach(f => fd.append('photos', f));
+
+      statusEl.textContent = 'Extracting face embeddings... please wait.';
+      try {
+        const res = await fetch('/api/users/register_photos', { method: 'POST', body: fd });
+        const data = await res.json();
+        statusEl.textContent = data.message || 'Done.';
+        if (data.success) {
+          appendMsg('ARA', data.message);
+          fetchUsersList();
+          fetchUserInfo();
+          setTimeout(() => closeUserPhotoModal(), 1000);
+        }
+      } catch (e) {
+        statusEl.textContent = 'Upload failed: ' + e;
+      }
+    }
+
+    async function deleteRegisteredUser(uid, uname) {
+      if (!confirm(`Remove registered user ${uname}?`)) return;
+      const res = await fetch(`/api/users/${uid}`, { method: 'DELETE' });
+      const data = await res.json();
+      appendMsg('ARA', data.message || 'Removed.');
+      fetchUsersList();
+      fetchUserInfo();
+    }
+
+    // 9. Command History (20 Commands)
+    async function fetchRecentTasks() {
+      try {
+        const res = await fetch('/api/tasks');
+        if (res.ok) {
+          const tasks = await res.json();
+          let html = '';
+          let termHtml = '';
+          tasks.forEach((t, i) => {
+            const st = t.execution_status || t.status || 'COMPLETED';
+            const cmd = t.command_text || t.command || 'Unknown';
+            const icon = st === 'COMPLETED' ? '✅' : (st === 'FAILED' ? '❌' : '⏳');
+            html += `<div>${icon} ${i+1}. [${t.user_id || 'USER'}] ${cmd} — <strong style="color:${st==='COMPLETED'?'#00ff88':'#ff3344'}">${st}</strong></div>`;
+            termHtml += `[${t.timestamp || t.created_at || 'LOG'}] ${cmd} -> ${st}<br>`;
+          });
+          if (html) document.getElementById('historyLogs').innerHTML = html;
+          if (termHtml) document.getElementById('terminalLogs').innerHTML = termHtml;
+        }
+      } catch (e) {}
+    }
+    setInterval(fetchRecentTasks, 4000);
+    fetchRecentTasks();
+
+    // 10. Command Submission
+    async function sendCommand(text, fromVoice = false) {
+      if (!text || !text.trim()) return;
+      const cmd = text.trim();
+
+      appendMsg('USER', cmd);
+
+      assistantState = "THINKING";
+      document.getElementById('timelineTask').textContent = `CURRENT TASK: ${cmd}`;
+      document.getElementById('timelineStep').textContent = 'Step: Processing command and dispatching to Windows...';
+      document.getElementById('taskProgressBar').style.width = '30%';
+
+      try {
+        const res = await fetch('/api/execute', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            command: cmd,
+            from_voice: fromVoice,
+            hud_visible: (document.visibilityState === 'visible')
+          })
+        });
+
+        const data = await res.json();
+        if (data.deduped) {
+          assistantState = "STANDBY";
+          return;
+        }
+
+        if (data.success) {
+          assistantState = "EXECUTING";
+          document.getElementById('taskProgressBar').style.width = '100%';
+          const cleanRes = stripHtml(data.message || 'Done').slice(0, 110);
+          document.getElementById('timelineStep').textContent = `Completed: ${cleanRes}`;
+          appendMsg('ARA', data.message || data.explanation || 'Command completed successfully.');
+          if (data.speak_in_browser) speakText(data.spoken_text || data.message || data.explanation);
+        } else {
+          assistantState = "ERROR";
+          document.getElementById('taskProgressBar').style.width = '100%';
+          document.getElementById('timelineStep').textContent = `Failed: ${stripHtml(data.message || 'Error').slice(0, 110)}`;
+          appendMsg('ARA', data.message || 'Command execution failed.');
+          if (data.speak_in_browser) speakText(data.spoken_text || data.message);
+        }
+
+        fetchRecentTasks();
+        pollActiveTasks();
+        setTimeout(() => { assistantState = "STANDBY"; }, 2000);
+
+      } catch (e) {
+        assistantState = "ERROR";
+        document.getElementById('timelineStep').textContent = 'Communication error with ARA backend.';
+        appendMsg('ARA', 'Communication error with ARA backend.');
+        setTimeout(() => { assistantState = "STANDBY"; }, 3000);
+      }
+    }
+
+    function submitCommand() {
+      const input = document.getElementById('cmdInput');
+      const val = input.value.trim();
+      if (val) {
+        input.value = '';
+        sendCommand(val);
+      }
+    }
+
+    function stripHtml(html) {
+      if (!html) return '';
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      return (tmp.textContent || tmp.innerText || '').replace(/\s+/g, ' ').trim();
+    }
+
+    window.executeHudCommand = function(cmd) {
+      const input = document.getElementById('cmdInput');
+      if (input) input.value = cmd;
+      sendCommand(cmd);
+    };
+
+    function appendMsg(sender, text, isProgress = false) {
+      const log = document.getElementById('commLog');
+      const block = document.createElement('div');
+      block.className = 'msg-block';
+      if (isProgress) {
+        block.style.cssText = 'margin-bottom:4px; padding:3px 8px; border-left:2px solid #00f0ff; background:rgba(0,240,255,0.06); font-size:11.5px; opacity:0.92;';
+        const bodyDiv = document.createElement('div');
+        bodyDiv.className = 'msg-body';
+        bodyDiv.style.color = '#9be8ff';
+        bodyDiv.textContent = text;
+        block.appendChild(bodyDiv);
+      } else {
+        const senderDiv = document.createElement('div');
+        senderDiv.className = 'msg-sender ' + (sender.toLowerCase() === 'ara' ? 'ara' : 'user');
+        senderDiv.textContent = sender;
+        const bodyDiv = document.createElement('div');
+        bodyDiv.className = 'msg-body';
+        if (text && (text.includes('<div') || text.includes('<button') || text.includes('<span') || text.includes('<table') || text.includes('<a ') || text.includes('<img'))) {
+          bodyDiv.innerHTML = text;
+        } else {
+          bodyDiv.textContent = text;
+        }
+        block.appendChild(senderDiv);
+        block.appendChild(bodyDiv);
+      }
+      log.appendChild(block);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    // 11. Speech Synthesis (Audio Output in Browser — natural crisp voice)
+    function speakText(text) {
+      const clean = stripHtml(text);
+      if ('speechSynthesis' in window && clean) {
+        try {
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.resume();
+          const utter = new SpeechSynthesisUtterance(clean);
+          const voices = window.speechSynthesis.getVoices() || [];
+          const preferred = voices.find(v => /zira|natural|google us english/i.test(v.name)) || voices.find(v => /en/i.test(v.lang));
+          if (preferred) utter.voice = preferred;
+          utter.rate = 1.05;
+          utter.pitch = 1.05;
+          utter.volume = 1.0;
+          window.speechSynthesis.speak(utter);
+        } catch(e) {}
+      }
+    }
+
+    // Heartbeat so backend knows when Chrome HUD is visible & VOICE: ON is active
+    function sendHudHeartbeat() {
+      fetch('/api/hud_heartbeat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          visible: (document.visibilityState === 'visible'),
+          mic_active: isVoiceActive
+        })
+      }).catch(() => {});
+    }
+    setInterval(sendHudHeartbeat, 2500);
+    document.addEventListener('visibilitychange', sendHudHeartbeat);
+    window.addEventListener('load', () => {
+      sendHudHeartbeat();
+      if ('speechSynthesis' in window) { window.speechSynthesis.getVoices(); }
+    });
+
+    // 11b. Web Speech Recognition (Persistent One-Click Continuous Voice Mode)
+    let speechRecognizer = null;
+    let isVoiceActive = false;
+
+    function initSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        return null;
+      }
+      const rec = new SpeechRec();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = 'en-US';
+
+      rec.onstart = () => {
+        assistantState = "LISTENING";
+        updateVoiceBtnUI(true);
+      };
+
+      let pendingFinal = '';
+      rec.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            pendingFinal += event.results[i][0].transcript;
+          } else {
+            interim += event.results[i][0].transcript;
+          }
+        }
+        const input = document.getElementById('cmdInput');
+        if (input) {
+          input.value = pendingFinal || interim;
+        }
+
+        // When a final spoken command is captured, submit and execute immediately
+        if (pendingFinal && pendingFinal.trim().length > 2) {
+          const spokenCmd = pendingFinal.trim();
+          pendingFinal = '';
+          if (input) input.value = '';
+          sendCommand(spokenCmd, true);
+        }
+      };
+
+      rec.onerror = (event) => {
+        console.warn("Speech recognition note:", event.error);
+        if (event.error === 'not-allowed') {
+          isVoiceActive = false;
+          updateVoiceBtnUI(false);
+        }
+      };
+
+      rec.onend = () => {
+        // When clicked once, KEEP ON continuously by auto-restarting!
+        if (isVoiceActive) {
+          setTimeout(() => {
+            if (isVoiceActive) {
+              try { rec.start(); } catch(e) {}
+            }
+          }, 250);
+        } else {
+          updateVoiceBtnUI(false);
+        }
+      };
+
+      return rec;
+    }
+
+    function updateVoiceBtnUI(active) {
+      const btn = document.getElementById('micBtn');
+      const icon = document.getElementById('micIcon');
+      const lbl = document.getElementById('micLabel');
+      const input = document.getElementById('cmdInput');
+      if (active) {
+        if (btn) btn.classList.add('listening');
+        if (icon) icon.textContent = '🔴';
+        if (lbl) lbl.textContent = 'VOICE: ON';
+        if (input) input.placeholder = '🎙️ Listening continuously... speak your command now';
+      } else {
+        if (btn) btn.classList.remove('listening');
+        if (icon) icon.textContent = '🎙️';
+        if (lbl) lbl.textContent = 'VOICE: OFF';
+        if (input) input.placeholder = "Speak or type a command... (e.g. 'create a movie website in VS Code', 'prepare a report about India')";
+      }
+    }
+
+    function toggleSpeechRecognition() {
+      isVoiceActive = !isVoiceActive;
+      sendHudHeartbeat();
+      if (isVoiceActive) {
+        if (!speechRecognizer) {
+          speechRecognizer = initSpeechRecognition();
+        }
+        if (!speechRecognizer) {
+          toggleVoiceMode();
+          return;
+        }
+        updateVoiceBtnUI(true);
+        try {
+          speechRecognizer.start();
+        } catch (e) {
+          console.warn("Speech start note:", e);
+        }
+      } else {
+        updateVoiceBtnUI(false);
+        if (speechRecognizer) {
+          try { speechRecognizer.stop(); } catch(e) {}
+        }
+      }
+    }
+
+    function stopSpeechRecognition() {
+      isVoiceActive = false;
+      updateVoiceBtnUI(false);
+      if (speechRecognizer) {
+        try { speechRecognizer.stop(); } catch(e) {}
+      }
+    }
+
+    // 11c. Live Communication Events Sync (Synchronizes Background Voice Commands to HUD)
+    let lastCommEventTime = Date.now() / 1000 - 30;
+    let renderedEventIds = new Set();
+
+    async function pollCommEvents() {
+      try {
+        const res = await fetch(`/api/comm_events?since=${lastCommEventTime}`);
+        if (res.ok) {
+          const events = await res.json();
+          events.forEach(evt => {
+            if (!renderedEventIds.has(evt.id)) {
+              renderedEventIds.add(evt.id);
+              if (evt.time > lastCommEventTime) lastCommEventTime = evt.time;
+              const extra = evt.extra || {};
+              const isProgress = extra.type === 'progress';
+              appendMsg(evt.sender, evt.text, isProgress);
+              if (evt.sender.toUpperCase() === 'ARA') {
+                if (isProgress) {
+                  if (typeof extra.progress === 'number') {
+                    document.getElementById('taskProgressBar').style.width = `${extra.progress}%`;
+                  }
+                  document.getElementById('timelineStep').textContent = extra.step || stripHtml(evt.text);
+                  assistantState = "EXECUTING";
+                } else {
+                  if (extra.speak_in_browser) speakText(extra.spoken || evt.text);
+                  document.getElementById('timelineStep').textContent = `Result: ${stripHtml(evt.text).slice(0, 110)}`;
+                  document.getElementById('taskProgressBar').style.width = '100%';
+                  assistantState = "EXECUTING";
+                  setTimeout(() => { assistantState = "STANDBY"; }, 2500);
+                }
+              } else {
+                document.getElementById('timelineTask').textContent = `TASK: ${evt.text}`;
+                document.getElementById('timelineStep').textContent = 'Processing command...';
+                document.getElementById('taskProgressBar').style.width = '15%';
+                assistantState = "THINKING";
+              }
+            }
+          });
+        }
+      } catch (e) {}
+    }
+    setInterval(pollCommEvents, 1000);
+
+    // 12. Emergency Stop
+    async function triggerEmergencyStop() {
+      assistantState = "ERROR";
+      try {
+        await fetch('/api/emergency_stop', { method: 'POST' });
+        appendMsg('ARA', 'EMERGENCY STOP ENGAGED. All operations cancelled.');
+        pollActiveTasks();
+      } catch (e) {}
+    }
+
+    // 13. System Metrics & Weather Fetching
+    async function fetchMetrics() {
+      try {
+        const res = await fetch('/api/metrics');
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById('valCpu').textContent = data.cpu_percent + '%';
+          document.getElementById('barCpu').style.width = data.cpu_percent + '%';
+          document.getElementById('valRam').textContent = data.ram_percent + '%';
+          document.getElementById('barRam').style.width = data.ram_percent + '%';
+          document.getElementById('valDisk').textContent = data.disk_percent + '%';
+          document.getElementById('barDisk').style.width = data.disk_percent + '%';
+          document.getElementById('valBat').textContent = data.battery_percent + '%';
+          document.getElementById('barBat').style.width = data.battery_percent + '%';
+        }
+      } catch (e) {}
+    }
+    setInterval(fetchMetrics, 2500);
+    fetchMetrics();
+
+    async function fetchWeather() {
+      try {
+        const res = await fetch('/api/weather');
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById('weatherTemp').textContent = data.temperature;
+          document.getElementById('weatherCond').textContent = data.condition + ' • 💧 ' + data.humidity;
+          document.getElementById('weatherLoc').textContent = '📍 ' + data.location;
+        }
+      } catch (e) {}
+    }
+    setInterval(fetchWeather, 120000);
+    fetchWeather();
+
+    async function fetchNews() {
+      try {
+        const res = await fetch('/api/news');
+        if (res.ok) {
+          const items = await res.json();
+          let html = '';
+          items.forEach(item => {
+            html += `<div class="news-item">• <a href="${item.link}" target="_blank">${item.title}</a><br><span class="news-source">[${item.source}]</span></div>`;
+          });
+          document.getElementById('newsBox').innerHTML = html;
+        }
+      } catch (e) {}
+    }
+    fetchNews();
+  </script>
+</body>
+</html>
